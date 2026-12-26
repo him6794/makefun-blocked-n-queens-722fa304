@@ -16,12 +16,13 @@ import sys
 def _count(board_blocked, n):
     """board_blocked: list of int masks, bit c set if (row, c) blocked."""
     full = (1 << n) - 1
+    free_row = [full & ~m for m in board_blocked]
     sys.setrecursionlimit(10000)
 
     def dfs(row, cols, dl, dr):
         # cols: columns attacked by a placed queen.
         # dl: attacked by diagonals going down-left, dr: down-right.
-        avail = full & ~(cols | dl | dr | board_blocked[row])
+        avail = free_row[row] & ~(cols | dl | dr)
         if row == n - 1:
             return avail.bit_count()
         total = 0
@@ -42,18 +43,20 @@ def _count(board_blocked, n):
     # Count placements with the first queen in the left half only,
     # then double; on odd sizes also count the middle column once.
     half = (1 << (n // 2)) - 1  # bits 0..n//2-1 (left half)
-    total = 2 * _count_half(board_blocked, n, full, half)
+    total = 2 * _count_half(board_blocked, n, full, half, free_row)
     if n % 2:
-        total += _count_half(board_blocked, n, full, 1 << (n // 2))
+        total += _count_half(board_blocked, n, full, 1 << (n // 2), free_row)
     return total
 
 
-def _count_half(board_blocked, n, full, first_mask):
+def _count_half(board_blocked, n, full, first_mask, free_row=None):
+    if free_row is None:
+        free_row = [full & ~m for m in board_blocked]
     """Count placements whose first-row queen lies in first_mask."""
     def dfs(row, cols, dl, dr):
         if row == n - 1:
-            return (full & ~(cols | dl | dr | board_blocked[row])).bit_count()
-        avail = full & ~(cols | dl | dr | board_blocked[row])
+            return (free_row[row] & ~(cols | dl | dr)).bit_count()
+        avail = free_row[row] & ~(cols | dl | dr)
         if row == 0:
             avail &= first_mask
         total = 0
