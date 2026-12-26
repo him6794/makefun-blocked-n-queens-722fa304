@@ -34,10 +34,22 @@ def _count(board_blocked, n):
         return total
 
     # Left-right symmetry of blocked cells?
-    symmetric = all(
-        mask == int('{:0{}b}'.format(mask, n)[::-1], 2)
-        for mask in board_blocked
-    )
+    def _rev(m):
+        r = 0
+        for _ in range(n):
+            r = (r << 1) | (m & 1)
+            m >>= 1
+        return r
+    rev_cache = {}
+    symmetric = True
+    for mask in board_blocked:
+        r = rev_cache.get(mask)
+        if r is None:
+            r = _rev(mask)
+            rev_cache[mask] = r
+        if mask != r:
+            symmetric = False
+            break
     if not symmetric:
         return dfs(0, 0, 0, 0)
     # Count placements with the first queen in the left half only,
