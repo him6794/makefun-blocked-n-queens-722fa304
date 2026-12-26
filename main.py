@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Blocked N-Queens counting: bitmask DFS row by row.
+
+Available cells in a row = all columns minus attacked columns,
+both diagonals and blocked cells. The last row is counted at once
+(popcount) instead of recursing. Boards whose blocked cells are
+left-right symmetric are counted on the left half of the first row
+(doubled, plus the middle column on odd sizes counted once).
+Stdlib only.
+"""
+
+import os
+import sys
+
+
+def _count(board_blocked, n):
+    """board_blocked: list of int masks, bit c set if (row, c) blocked."""
+    full = (1 << n) - 1
+    sys.setrecursionlimit(10000)
+
+    def dfs(row, cols, dl, dr):
+        # cols: columns attacked by a placed queen.
+        # dl: attacked by diagonals going down-left, dr: down-right.
+        avail = full & ~(cols | dl | dr | board_blocked[row])
+        if row == n - 1:
+            return avail.bit_count()
+        total = 0
+        while avail:
+            bit = avail & -avail
+            avail ^= bit
+            total += dfs(row + 1, cols | bit, (dl | bit) >> 1,
+                         (dr | bit) << 1)
+        return total
+
+    # Left-right symmetry of blocked cells?
+    symmetric = all(
+        mask == int('{:0{}b}'.format(mask, n)[::-1], 2)
+        for mask in board_blocked
+    )
+    if not symmetric:
+        return dfs(0, 0, 0, 0)
+    # Count placements with the first queen in the left half only,
+    # then double; on odd sizes also count the middle column once.
+    half = (1 << (n // 2)) - 1  # bits 0..n//2-1 (left half)
+    total = 2 * _count_half(board_blocked, n, full, half)
+    if n % 2:
+        total += _count_half(board_blocked, n, full, 1 << (n // 2))
+    return total
+
+
+def _count_half(board_blocked, n, full, first_mask):
+    """Count placements whose first-row queen lies in first_mask."""
+    def dfs(row, cols, dl, dr):
+        if row == n - 1:
+            return (full & ~(cols | dl | dr | board_blocked[row])).bit_count()
+        avail = full & ~(cols | dl | dr | board_blocked[row])
+        if row == 0:
+            avail &= first_mask
+        total = 0
+        while avail:
+            bit = avail & -avail
+            avail ^= bit
+            total += dfs(row + 1, cols | bit, (dl | bit) >> 1,
+                         (dr | bit) << 1)
+        return total
+
+    return dfs(0, 0, 0, 0)
+
+
+def solve_text(data):
+    lines = data.split('\n')
+    pos = 0
+    out = []
+
+    def next_nonblank():
+        nonlocal pos
+        while pos < len(lines) and not lines[pos].strip():
+            pos += 1
+        return lines[pos] if pos < len(lines) else None
+
+    header = next_nonblank()
+    if header is None:
+        return ''
+    pos += 1
+    t = int(header.strip())
+    for _ in range(t):
+        hline = next_nonblank()
+        if hline is None:
+            break
+        pos += 1
+        n = int(hline.strip())
+        blocked = []
+        for _ in range(n):
+            row = next_nonblank()
+            if row is None:
+                row = ''
+            pos += 1
+            mask = 0
+            for c, ch in enumerate(row):
+                if ch == '#':
+                    mask |= 1 << c
+            blocked.append(mask)
+        out.append(str(_count(blocked, n)))
+    return '\n'.join(out) + ('\n' if out else '')
+
+
+def main():
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR')
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR')
+    if in_dir and out_dir:
+        try:
+            names = sorted(n for n in os.listdir(in_dir) if n.endswith('.in'))
+        except OSError:
+            names = []
+        if names:
+            for name in names:
+                with open(os.path.join(in_dir, name), 'rb') as f:
+                    data = f.read().decode()
+                os.makedirs(out_dir, exist_ok=True)
+                with open(os.path.join(out_dir, name[:-3] + '.out'), 'w') as f:
+                    f.write(solve_text(data))
+            return
+    sys.stdout.write(solve_text(sys.stdin.read()))
+
+
+if __name__ == '__main__':
+    main()
