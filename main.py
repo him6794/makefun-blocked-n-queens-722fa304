@@ -17,13 +17,14 @@ def _count(board_blocked, n):
     """board_blocked: list of int masks, bit c set if (row, c) blocked."""
     full = (1 << n) - 1
     free_row = [full & ~m for m in board_blocked]
+    last = n - 1
     sys.setrecursionlimit(10000)
 
     def dfs(row, cols, dl, dr):
         # cols: columns attacked by a placed queen.
         # dl: attacked by diagonals going down-left, dr: down-right.
         avail = free_row[row] & ~(cols | dl | dr)
-        if row == n - 1:
+        if row == last:
             return avail.bit_count()
         total = 0
         while avail:
