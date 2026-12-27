@@ -67,11 +67,11 @@ def _count_half(board_blocked, n, full, first_mask, free_row=None):
         free_row = [full & ~m for m in board_blocked]
     """Count placements whose first-row queen lies in first_mask."""
     def dfs(row, cols, dl, dr):
-        if row == n - 1:
-            return (free_row[row] & ~(cols | dl | dr)).bit_count()
         avail = free_row[row] & ~(cols | dl | dr)
         if row == 0:
             avail &= first_mask
+        if row == n - 1:
+            return avail.bit_count()
         total = 0
         while avail:
             bit = avail & -avail
