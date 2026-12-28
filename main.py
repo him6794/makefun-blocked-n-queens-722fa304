@@ -32,11 +32,11 @@ def _count(board_blocked, n):
     last = n - 1
     sys.setrecursionlimit(10000)
 
-    def dfs(row, cols, dl, dr, _fr=free_row):
+    def dfs(row, cols, dl, dr, _fr=free_row, _last=last):
         # cols: columns attacked by a placed queen.
         # dl: attacked by diagonals going down-left, dr: down-right.
         avail = _fr[row] & ~(cols | dl | dr)
-        if row == last:
+        if row == _last:
             return avail.bit_count()
         total = 0
         while avail:
@@ -78,11 +78,11 @@ def _count_half(board_blocked, n, full, first_mask, free_row=None):
     if free_row is None:
         free_row = [full & ~m for m in board_blocked]
     """Count placements whose first-row queen lies in first_mask."""
-    def dfs(row, cols, dl, dr, _fr=free_row):
+    def dfs(row, cols, dl, dr, _fr=free_row, _last=n - 1):
         avail = _fr[row] & ~(cols | dl | dr)
         if row == 0:
             avail &= first_mask
-        if row == n - 1:
+        if row == _last:
             return avail.bit_count()
         total = 0
         while avail:
