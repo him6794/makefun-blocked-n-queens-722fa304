@@ -27,6 +27,8 @@ def _count(board_blocked, n):
     # All-open n outside the table (n>14) falls through to the DFS below.
     full = (1 << n) - 1
     free_row = [full & ~m for m in board_blocked]
+    if not all(free_row):
+        return 0  # a fully-blocked row admits no queen
     last = n - 1
     sys.setrecursionlimit(10000)
 
