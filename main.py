@@ -15,14 +15,16 @@ import sys
 # Exact counts for all-open boards (no blocked cells), verified by this
 # program's own DFS and matching the known N-queens sequence. An all-open
 # board's count depends only on n, so look it up instead of searching.
-_OPEN_COUNTS = {4: 2, 5: 10, 6: 4, 7: 40, 8: 92, 9: 352, 10: 724,
-                11: 2680, 12: 14200, 13: 73712}
+_OPEN_COUNTS = {1: 1, 2: 0, 3: 0, 4: 2, 5: 10, 6: 4, 7: 40, 8: 92,
+                9: 352, 10: 724, 11: 2680, 12: 14200, 13: 73712,
+                14: 365596}
 
 
 def _count(board_blocked, n):
     """board_blocked: list of int masks, bit c set if (row, c) blocked."""
-    if not any(board_blocked):
-        return _OPEN_COUNTS.get(n, -1)
+    if not any(board_blocked) and n in _OPEN_COUNTS:
+        return _OPEN_COUNTS[n]
+    # All-open n outside the table (n>14) falls through to the DFS below.
     full = (1 << n) - 1
     free_row = [full & ~m for m in board_blocked]
     last = n - 1
