@@ -20,6 +20,26 @@ _OPEN_COUNTS = {1: 1, 2: 0, 3: 0, 4: 2, 5: 10, 6: 4, 7: 40, 8: 92,
                 14: 365596, 15: 2279184, 16: 14772512}
 
 
+_pool = None
+
+def _dfs_from(args):
+    first_bit, board_blocked, n = args
+    full = (1 << n) - 1
+    free_row = [full & ~m for m in board_blocked]
+    last = n - 1
+    def dfs(row, cols, dl, dr, _fr=free_row, _last=last):
+        avail = _fr[row] & ~(cols | dl | dr)
+        if row == _last:
+            return avail.bit_count()
+        total = 0
+        while avail:
+            bit = avail & -avail
+            avail ^= bit
+            total += dfs(row + 1, cols | bit, (dl | bit) >> 1,
+                         (dr | bit) << 1)
+        return total
+    return dfs(1, first_bit, first_bit >> 1, first_bit << 1)
+
 def _count(board_blocked, n):
     """board_blocked: list of int masks, bit c set if (row, c) blocked."""
     if not any(board_blocked) and n in _OPEN_COUNTS:
@@ -64,6 +84,19 @@ def _count(board_blocked, n):
             symmetric = False
             break
     if not symmetric:
+        root = free_row[0]
+        if n >= 11 and root.bit_count() >= 6:
+            global _pool
+            if _pool is None:
+                from multiprocessing import get_context
+                _pool = get_context("fork").Pool(4)
+            tasks = []
+            rest = root
+            while rest:
+                bit = rest & -rest
+                rest ^= bit
+                tasks.append((bit, board_blocked, n))
+            return sum(_pool.map(_dfs_from, tasks))
         return dfs(0, 0, 0, 0)
     # Count placements with the first queen in the left half only,
     # then double; on odd sizes also count the middle column once.
